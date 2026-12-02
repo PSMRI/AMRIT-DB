@@ -36,12 +36,19 @@ public class FlywayConfig {
 	                .load();
 	    }
 
+	    /**
+	     * {@code ${isCentralServer}} in db_identity migrations: same value as for db_iemr. Used by V39 to
+	     * skip its camp-only household reset on the central server.
+	     */
 	    @Bean
-	    public Flyway flywayDbidentity(@Qualifier("dbidentityDataSource") DataSource dataSource) {
+	    public Flyway flywayDbidentity(@Qualifier("dbidentityDataSource") DataSource dataSource,
+	                                   @Value("${is.central.server:false}") String isCentralServer) {
+	        boolean centralServer = "true".equalsIgnoreCase(isCentralServer == null ? "" : isCentralServer.trim());
 	        return Flyway.configure()
 	                .dataSource(dataSource)
 	                .locations("classpath:db/migration/dbidentity")
 	                .baselineOnMigrate(true)
+	                .placeholders(Map.of("isCentralServer", Boolean.toString(centralServer)))
 	                .load();
 	    }
 
