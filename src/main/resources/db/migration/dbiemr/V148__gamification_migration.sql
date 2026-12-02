@@ -15,10 +15,10 @@ CREATE TEMPORARY TABLE temp_migration_columns (
 -- All gamification fields as BOOLEAN
 INSERT INTO temp_migration_columns (col_name, col_def) VALUES
 ('gamificationEnabled', 'BOOLEAN NULL DEFAULT FALSE'),
-('badgesMechanics', 'BOOLEAN NULL DEFAULT FALSE'),
-('monthlyRecapMechanics', 'BOOLEAN NULL DEFAULT FALSE'),
-('eveningNotifications', 'BOOLEAN NULL DEFAULT FALSE'),
-('consistencyDashboard', 'BOOLEAN NULL DEFAULT FALSE');
+('badgesEnabled', 'BOOLEAN NULL DEFAULT FALSE'),
+('RecapMechanicsEnabled', 'BOOLEAN NULL DEFAULT FALSE'),
+('NotificationEnabled', 'BOOLEAN NULL DEFAULT FALSE'),
+('consistencyEnabled', 'BOOLEAN NULL DEFAULT FALSE');
 
 DELIMITER $$
 
