@@ -37,7 +37,7 @@ public class FlywayConfig {
 	    }
 
 	    /**
-	     * {@code ${isCentralServer}} in db_identity migrations: same value as for db_iemr. Used by V39 to
+	     * {@code ${isCentralServer}} in db_identity migrations: same value as for db_iemr. Used by V40 to
 	     * skip its camp-only household reset on the central server.
 	     */
 	    @Bean
