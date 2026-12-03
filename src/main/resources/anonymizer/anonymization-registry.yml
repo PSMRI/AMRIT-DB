@@ -894,6 +894,10 @@ databases:
             strategy: "FAKE_FULLNAME"
           EmergencyContactNo:
             strategy: "FAKE_PHONE"
+          WhatsAppNo:
+            strategy: "FAKE_PHONE"
+          RegistrationNo:
+            strategy: "HMAC_HASH"
           # Passwords are suppressed; run docs/anonymization/uat-user-password-reset.sql
           # on the target after each refresh to restore UAT logins.
           Password:
