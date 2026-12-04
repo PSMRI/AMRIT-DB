@@ -1,11 +1,3 @@
--- STOP-719: app 2.3.1 saved date_of_death = 1970-01-01 and reason_for_death = 'Tuberculosis'
--- (default values) for confirmed TB patients who did not die. App 2.4 sends these fields only
--- when the outcome is Died/Death. This clears the default values on old rows.
--- Only rows that match the app default are changed: outcome not Died/Death, date empty or
--- 1970-01-01, no place of death. Real deaths and any row with a real date or place are kept.
--- Changed rows are copied to bak_v155_tb_confirmed_cases first. Runs on central and laptops;
--- does nothing if the table does not exist.
-
 SET @has_tbl = (SELECT COUNT(*) FROM information_schema.tables
                 WHERE table_schema = 'db_iemr' AND table_name = 'tb_confirmed_cases');
 
