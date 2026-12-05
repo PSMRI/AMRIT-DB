@@ -29,68 +29,36 @@
 -- (V127); servers that upload them had the three columns added by hand. A database built from
 -- the migrations alone lacked them, so the upload of these tables failed there and the triggers
 -- below could not be created. Added here where missing.
-SET @sql = IF(
-    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'db_iemr' AND table_name = 'tb_confirmed_cases') > 0
-    AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'db_iemr' AND table_name = 'tb_confirmed_cases' AND column_name = 'SyncedDate') = 0,
-    'ALTER TABLE `db_iemr`.`tb_confirmed_cases` ADD COLUMN `SyncedDate` DATETIME NULL',
-    'SELECT ''tb_confirmed_cases.SyncedDate skipped (table missing or column exists)''');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+DROP PROCEDURE IF EXISTS v157_add_column_if_missing;
 
-SET @sql = IF(
-    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'db_iemr' AND table_name = 'tb_confirmed_cases') > 0
-    AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'db_iemr' AND table_name = 'tb_confirmed_cases' AND column_name = 'Syncedby') = 0,
-    'ALTER TABLE `db_iemr`.`tb_confirmed_cases` ADD COLUMN `Syncedby` VARCHAR(50) NULL',
-    'SELECT ''tb_confirmed_cases.Syncedby skipped (table missing or column exists)''');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+DELIMITER $$
 
-SET @sql = IF(
-    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'db_iemr' AND table_name = 'tb_confirmed_cases') > 0
-    AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'db_iemr' AND table_name = 'tb_confirmed_cases' AND column_name = 'SyncFailureReason') = 0,
-    'ALTER TABLE `db_iemr`.`tb_confirmed_cases` ADD COLUMN `SyncFailureReason` VARCHAR(255) NULL',
-    'SELECT ''tb_confirmed_cases.SyncFailureReason skipped (table missing or column exists)''');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+CREATE PROCEDURE v157_add_column_if_missing(IN p_table VARCHAR(64), IN p_column VARCHAR(64), IN p_definition VARCHAR(100))
+BEGIN
+    IF (SELECT COUNT(*) FROM information_schema.tables
+         WHERE table_schema = 'db_iemr' AND table_name = p_table) > 0
+       AND (SELECT COUNT(*) FROM information_schema.columns
+             WHERE table_schema = 'db_iemr' AND table_name = p_table AND column_name = p_column) = 0 THEN
+        SET @v157_sql = CONCAT('ALTER TABLE `db_iemr`.`', p_table, '` ADD COLUMN `', p_column, '` ', p_definition);
+        PREPARE v157_stmt FROM @v157_sql;
+        EXECUTE v157_stmt;
+        DEALLOCATE PREPARE v157_stmt;
+    END IF;
+END$$
 
-SET @sql = IF(
-    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'db_iemr' AND table_name = 'tb_screening') > 0
-    AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'db_iemr' AND table_name = 'tb_screening' AND column_name = 'SyncedDate') = 0,
-    'ALTER TABLE `db_iemr`.`tb_screening` ADD COLUMN `SyncedDate` DATETIME NULL',
-    'SELECT ''tb_screening.SyncedDate skipped (table missing or column exists)''');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+DELIMITER ;
 
-SET @sql = IF(
-    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'db_iemr' AND table_name = 'tb_screening') > 0
-    AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'db_iemr' AND table_name = 'tb_screening' AND column_name = 'Syncedby') = 0,
-    'ALTER TABLE `db_iemr`.`tb_screening` ADD COLUMN `Syncedby` VARCHAR(50) NULL',
-    'SELECT ''tb_screening.Syncedby skipped (table missing or column exists)''');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+CALL v157_add_column_if_missing('tb_confirmed_cases', 'SyncedDate', 'DATETIME NULL');
+CALL v157_add_column_if_missing('tb_confirmed_cases', 'Syncedby', 'VARCHAR(50) NULL');
+CALL v157_add_column_if_missing('tb_confirmed_cases', 'SyncFailureReason', 'VARCHAR(255) NULL');
+CALL v157_add_column_if_missing('tb_screening', 'SyncedDate', 'DATETIME NULL');
+CALL v157_add_column_if_missing('tb_screening', 'Syncedby', 'VARCHAR(50) NULL');
+CALL v157_add_column_if_missing('tb_screening', 'SyncFailureReason', 'VARCHAR(255) NULL');
+CALL v157_add_column_if_missing('tb_suspected', 'SyncedDate', 'DATETIME NULL');
+CALL v157_add_column_if_missing('tb_suspected', 'Syncedby', 'VARCHAR(50) NULL');
+CALL v157_add_column_if_missing('tb_suspected', 'SyncFailureReason', 'VARCHAR(255) NULL');
 
-SET @sql = IF(
-    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'db_iemr' AND table_name = 'tb_screening') > 0
-    AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'db_iemr' AND table_name = 'tb_screening' AND column_name = 'SyncFailureReason') = 0,
-    'ALTER TABLE `db_iemr`.`tb_screening` ADD COLUMN `SyncFailureReason` VARCHAR(255) NULL',
-    'SELECT ''tb_screening.SyncFailureReason skipped (table missing or column exists)''');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
-SET @sql = IF(
-    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'db_iemr' AND table_name = 'tb_suspected') > 0
-    AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'db_iemr' AND table_name = 'tb_suspected' AND column_name = 'SyncedDate') = 0,
-    'ALTER TABLE `db_iemr`.`tb_suspected` ADD COLUMN `SyncedDate` DATETIME NULL',
-    'SELECT ''tb_suspected.SyncedDate skipped (table missing or column exists)''');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
-SET @sql = IF(
-    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'db_iemr' AND table_name = 'tb_suspected') > 0
-    AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'db_iemr' AND table_name = 'tb_suspected' AND column_name = 'Syncedby') = 0,
-    'ALTER TABLE `db_iemr`.`tb_suspected` ADD COLUMN `Syncedby` VARCHAR(50) NULL',
-    'SELECT ''tb_suspected.Syncedby skipped (table missing or column exists)''');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
-SET @sql = IF(
-    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'db_iemr' AND table_name = 'tb_suspected') > 0
-    AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'db_iemr' AND table_name = 'tb_suspected' AND column_name = 'SyncFailureReason') = 0,
-    'ALTER TABLE `db_iemr`.`tb_suspected` ADD COLUMN `SyncFailureReason` VARCHAR(255) NULL',
-    'SELECT ''tb_suspected.SyncFailureReason skipped (table missing or column exists)''');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+DROP PROCEDURE IF EXISTS v157_add_column_if_missing;
 
 CREATE TABLE IF NOT EXISTS `db_iemr`.`t_sync_local_setting` (
   `SettingName`  VARCHAR(50)  NOT NULL,
