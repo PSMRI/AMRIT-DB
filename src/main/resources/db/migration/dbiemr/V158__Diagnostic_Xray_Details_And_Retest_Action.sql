@@ -1,7 +1,7 @@
 USE db_iemr;
 
 -- ==========================================================
--- V156: X-ray details on diagnostic documents, their camp -> central sync, and the retest action record
+-- V158: X-ray details on diagnostic documents, their camp -> central sync, and the retest action record
 --
 --   1. tb_diagnostic_document: adds body_part (VARCHAR(100) NULL) and clinical_notes (TEXT NULL), sent by
 --      the camp uploader (MMU-API /clinicalDocument/upload).
