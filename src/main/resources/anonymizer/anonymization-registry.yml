@@ -828,6 +828,14 @@ databases:
           # Latest error message; can echo patient fields.
           error_detail:
             strategy: "SUPPRESS"
+      # Clinical Specialist assessment (V157): doctor-typed free text can name the patient.
+      t_clinical_assessment:
+        canonicalName: "t_clinical_assessment"
+        columns:
+          CxrInterpretation:
+            strategy: "SUPPRESS"
+          ClinicalNotes:
+            strategy: "SUPPRESS"
       i_ben_flow_outreach:
         canonicalName: "i_ben_flow_outreach"
         columns:
@@ -894,6 +902,10 @@ databases:
             strategy: "FAKE_FULLNAME"
           EmergencyContactNo:
             strategy: "FAKE_PHONE"
+          WhatsAppNo:
+            strategy: "FAKE_PHONE"
+          RegistrationNo:
+            strategy: "HMAC_HASH"
           # Passwords are suppressed; run docs/anonymization/uat-user-password-reset.sql
           # on the target after each refresh to restore UAT logins.
           Password:
