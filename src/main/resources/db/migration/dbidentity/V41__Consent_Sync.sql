@@ -6,9 +6,12 @@ USE db_identity;
 -- Same pattern as V38: each table is altered only if its new columns are not there yet, and each registration row
 -- is inserted only if it is missing, so the script can be run again safely. Nothing is dropped or renamed, and no
 -- personal data is added. The cm_audit_log hash does not use any of these columns.
--- Needs V38 (common columns) and V39 (withdrawal_reason, withdrawal_remarks, part of the cm_consent upload list).
+-- Needs V38 (common columns). Part 0 adds the cm_consent withdrawal columns of the consent-withdrawal V39 when they
+-- are missing (same definitions): version 39 is also used by another migration on some databases, where that V39
+-- never runs, and the cm_consent upload list includes both columns.
 -- dbiemr migrations run before dbidentity, so the db_iemr sync tables exist here (same cross-schema write as V32).
 --
+-- 0. cm_consent gets withdrawal_reason and withdrawal_remarks if they are missing (as the consent-withdrawal V39).
 -- 1. All 14 cm_ tables get the remaining sync columns (same names and types as the i_ tables, V12, V26, V27):
 --    SyncFailureReason, ReservedForChange, DownSynced, DownSyncDate, DownSyncFailureReason, LastDownSyncDate,
 --    CentralID, and the van-sync indexes ix_<table>_vansync, ix_<table>_vanid, ix_<table>_downsync.
@@ -21,6 +24,28 @@ USE db_identity;
 --    configuration (central-authored content the van needs offline).
 
 SET @dbname = 'db_identity';
+
+-- 0. Withdrawal columns on cm_consent (no-op where the consent-withdrawal V39 ran)
+SET @tablename = 'cm_consent';
+SET @columnname = 'withdrawal_reason';
+SET @preparedStatement = (SELECT IF(
+  (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @dbname AND TABLE_NAME = @tablename AND COLUMN_NAME = @columnname) > 0,
+  'SELECT 1',
+  CONCAT('ALTER TABLE ', @dbname, '.', @tablename, ' ADD COLUMN ', @columnname, ' VARCHAR(50) NULL')
+));
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @columnname = 'withdrawal_remarks';
+SET @preparedStatement = (SELECT IF(
+  (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @dbname AND TABLE_NAME = @tablename AND COLUMN_NAME = @columnname) > 0,
+  'SELECT 1',
+  CONCAT('ALTER TABLE ', @dbname, '.', @tablename, ' ADD COLUMN ', @columnname, ' TEXT NULL')
+));
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- 1. Sync columns and indexes on all cm_ tables
 
