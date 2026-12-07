@@ -2,7 +2,7 @@ USE db_identity;
 
 -- Consent Manager (DPDPA): offline sync of the consent tables (Consent-API feature 011,
 -- specs/011-consent-offline-sync). Consent data uses the existing AMRIT van sync of MMU-API: the van-to-server
--- upload (db_iemr.m_synctabledetail) and the downsync (db_iemr.m_downsynctabledetail).
+-- upload (db_iemr.m_synctabledetail) and the download masters (db_iemr.m_downloadmastertable).
 -- Same pattern as V38: each table is altered only if its new columns are not there yet, and each registration row
 -- is inserted only if it is missing, so the script can be run again safely. Nothing is dropped or renamed, and no
 -- personal data is added. The cm_audit_log hash does not use any of these columns.
@@ -17,8 +17,8 @@ USE db_identity;
 -- 3. cm_consent_evidence gets FilePushed, FilePushedDate, FilePushFailureReason: the encrypted file is not in the
 --    database, so the van pushes it to central after its row is synced (Consent-API).
 -- 4. Upload registration: group "Consent" and one m_synctabledetail row per uploaded table.
--- 5. Downsync registration: purposes, notices, translations, notice purposes and the project consent configuration
---    as MASTER tables (central-authored content the van needs offline).
+-- 5. Download masters registration: purposes, notices, translations, notice purposes and the project consent
+--    configuration (central-authored content the van needs offline).
 
 SET @dbname = 'db_identity';
 
@@ -362,22 +362,64 @@ SELECT 'db_identity', 'cm_audit_log',
   FROM DUAL
  WHERE NOT EXISTS (SELECT 1 FROM db_iemr.m_synctabledetail WHERE SchemaName = 'db_identity' AND TableName = 'cm_audit_log');
 
--- 5. Downsync registration (central -> van): consent content as MASTER tables (full pull, upsert by key on the van),
--- parent before child, after every table already registered. Column lists stay NULL (resolved from
--- information_schema, as V119). A row already there keeps its SyncOrder.
+-- 5. Download masters registration (central -> van): the consent content the van needs offline, in the existing
+-- "download masters" list (db_iemr.m_downloadmastertable), MasterType 'A' (every row; later downloads only rows
+-- with LastModDate on or after the last download). The van upserts by primary key, which comes first in each list,
+-- so central's IDs are kept. Datetimes are selected as text (date_format) so the van can insert them; the van list
+-- has the plain column names in the same order. Sync columns are left out. Parents come before children
+-- (cm_notice_translation and cm_notice_purpose point to cm_notice).
 
-SET @cm_order = (SELECT COALESCE(MAX(SyncOrder), 0) FROM db_iemr.m_downsynctabledetail
-  WHERE NOT (SchemaName = 'db_identity' AND TableName IN ('cm_purpose', 'cm_notice', 'cm_notice_translation', 'cm_notice_purpose'))
-    AND NOT (SchemaName = 'db_iemr' AND TableName = 't_projectconsentconfig'));
+-- db_identity.cm_purpose
+INSERT INTO db_iemr.m_downloadmastertable
+  (SchemaName, TableName, ServerColumnName, VanColumnName, AutoIncColumnName, MasterType, LastDownloadDate, Deleted,
+   Processed, CreatedBy, CreatedDate)
+SELECT 'db_identity', 'cm_purpose',
+  'purpose_id,purpose_code,version,name,description,legal_basis,is_mandatory,is_withdrawable,validity_days,is_active,CreatedBy,date_format(CreatedDate,''%Y-%m-%d %H:%i:%s.%f''),ModifiedBy,date_format(LastModDate,''%Y-%m-%d %H:%i:%s.%f''),Deleted',
+  'purpose_id,purpose_code,version,name,description,legal_basis,is_mandatory,is_withdrawable,validity_days,is_active,CreatedBy,CreatedDate,ModifiedBy,LastModDate,Deleted',
+  'purpose_id', 'A', NULL, b'0', 'N', 'consent-sync', NOW()
+  FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM db_iemr.m_downloadmastertable WHERE SchemaName = 'db_identity' AND TableName = 'cm_purpose');
 
-INSERT INTO db_iemr.m_downsynctabledetail
-  (SchemaName, TableName, VanAutoIncColumnName, TableType, SyncOrder, IsActive, FkColumnMapping, PreserveCentralPK,
-   Deleted, CreatedBy, CreatedDate)
-VALUES
-  ('db_identity', 'cm_purpose', 'purpose_id', 'MASTER', @cm_order + 1, b'1', NULL, b'0', b'0', 'consent-sync', NOW()),
-  ('db_identity', 'cm_notice', 'notice_version_id', 'MASTER', @cm_order + 2, b'1', NULL, b'0', b'0', 'consent-sync', NOW()),
-  ('db_identity', 'cm_notice_translation', 'translation_id', 'MASTER', @cm_order + 3, b'1', NULL, b'0', b'0', 'consent-sync', NOW()),
-  ('db_identity', 'cm_notice_purpose', 'notice_version_id', 'MASTER', @cm_order + 4, b'1', NULL, b'0', b'0', 'consent-sync', NOW()),
-  ('db_iemr', 't_projectconsentconfig', 'ID', 'MASTER', @cm_order + 5, b'1', NULL, b'0', b'0', 'consent-sync', NOW())
-ON DUPLICATE KEY UPDATE VanAutoIncColumnName = VALUES(VanAutoIncColumnName), TableType = VALUES(TableType),
-  IsActive = VALUES(IsActive), PreserveCentralPK = VALUES(PreserveCentralPK);
+-- db_identity.cm_notice
+INSERT INTO db_iemr.m_downloadmastertable
+  (SchemaName, TableName, ServerColumnName, VanColumnName, AutoIncColumnName, MasterType, LastDownloadDate, Deleted,
+   Processed, CreatedBy, CreatedDate)
+SELECT 'db_identity', 'cm_notice',
+  'notice_version_id,notice_code,version_no,context,is_material,status,approved_by,date_format(published_at,''%Y-%m-%d %H:%i:%s.%f''),CreatedBy,date_format(CreatedDate,''%Y-%m-%d %H:%i:%s.%f''),ModifiedBy,date_format(LastModDate,''%Y-%m-%d %H:%i:%s.%f''),Deleted,project_id,grievance_officer_name,grievance_phone,grievance_email,grievance_address,grievance_office_hours',
+  'notice_version_id,notice_code,version_no,context,is_material,status,approved_by,published_at,CreatedBy,CreatedDate,ModifiedBy,LastModDate,Deleted,project_id,grievance_officer_name,grievance_phone,grievance_email,grievance_address,grievance_office_hours',
+  'notice_version_id', 'A', NULL, b'0', 'N', 'consent-sync', NOW()
+  FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM db_iemr.m_downloadmastertable WHERE SchemaName = 'db_identity' AND TableName = 'cm_notice');
+
+-- db_identity.cm_notice_translation
+INSERT INTO db_iemr.m_downloadmastertable
+  (SchemaName, TableName, ServerColumnName, VanColumnName, AutoIncColumnName, MasterType, LastDownloadDate, Deleted,
+   Processed, CreatedBy, CreatedDate)
+SELECT 'db_identity', 'cm_notice_translation',
+  'translation_id,notice_version_id,language_code,language_name,body,data_items,retention,recipients,withdrawal_info,grievance_info,text_hash,audio_ref,helpline_script,CreatedBy,date_format(CreatedDate,''%Y-%m-%d %H:%i:%s.%f''),ModifiedBy,date_format(LastModDate,''%Y-%m-%d %H:%i:%s.%f''),Deleted,declaration,representative_declaration,machine_translated,source_version',
+  'translation_id,notice_version_id,language_code,language_name,body,data_items,retention,recipients,withdrawal_info,grievance_info,text_hash,audio_ref,helpline_script,CreatedBy,CreatedDate,ModifiedBy,LastModDate,Deleted,declaration,representative_declaration,machine_translated,source_version',
+  'translation_id', 'A', NULL, b'0', 'N', 'consent-sync', NOW()
+  FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM db_iemr.m_downloadmastertable WHERE SchemaName = 'db_identity' AND TableName = 'cm_notice_translation');
+
+-- db_identity.cm_notice_purpose
+INSERT INTO db_iemr.m_downloadmastertable
+  (SchemaName, TableName, ServerColumnName, VanColumnName, AutoIncColumnName, MasterType, LastDownloadDate, Deleted,
+   Processed, CreatedBy, CreatedDate)
+SELECT 'db_identity', 'cm_notice_purpose',
+  'notice_version_id,purpose_code,display_rank,CreatedBy,date_format(CreatedDate,''%Y-%m-%d %H:%i:%s.%f''),ModifiedBy,date_format(LastModDate,''%Y-%m-%d %H:%i:%s.%f''),Deleted',
+  'notice_version_id,purpose_code,display_rank,CreatedBy,CreatedDate,ModifiedBy,LastModDate,Deleted',
+  'notice_version_id', 'A', NULL, b'0', 'N', 'consent-sync', NOW()
+  FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM db_iemr.m_downloadmastertable WHERE SchemaName = 'db_identity' AND TableName = 'cm_notice_purpose');
+
+-- db_iemr.t_projectconsentconfig
+INSERT INTO db_iemr.m_downloadmastertable
+  (SchemaName, TableName, ServerColumnName, VanColumnName, AutoIncColumnName, MasterType, LastDownloadDate, Deleted,
+   Processed, CreatedBy, CreatedDate)
+SELECT 'db_iemr', 't_projectconsentconfig',
+  'ID,ProjectID,ProjectName,ServiceProviderID,Version,RegistrationConfig,RevisitConfig,Deleted,CreatedBy,date_format(CreatedDate,''%Y-%m-%d %H:%i:%s.%f''),ModifiedBy,date_format(LastModDate,''%Y-%m-%d %H:%i:%s.%f'')',
+  'ID,ProjectID,ProjectName,ServiceProviderID,Version,RegistrationConfig,RevisitConfig,Deleted,CreatedBy,CreatedDate,ModifiedBy,LastModDate',
+  'ID', 'A', NULL, b'0', 'N', 'consent-sync', NOW()
+  FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM db_iemr.m_downloadmastertable WHERE SchemaName = 'db_iemr' AND TableName = 't_projectconsentconfig');
