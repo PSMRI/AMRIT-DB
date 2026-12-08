@@ -836,6 +836,20 @@ databases:
             strategy: "SUPPRESS"
           ClinicalNotes:
             strategy: "SUPPRESS"
+      # Clinical Specialist retest action (V158): BeneficiaryID is the card number,
+      # HMAC'd like every other carrier above.
+      t_clinical_assessment_retest_action:
+        canonicalName: "t_clinical_assessment_retest_action"
+        columns:
+          BeneficiaryID:
+            strategy: "HMAC_HASH"
+      # X-ray details on diagnostic documents (V158): camp-typed free text can name the
+      # patient, so it is suppressed like t_clinical_assessment.ClinicalNotes.
+      tb_diagnostic_document:
+        canonicalName: "tb_diagnostic_document"
+        columns:
+          clinical_notes:
+            strategy: "SUPPRESS"
       i_ben_flow_outreach:
         canonicalName: "i_ben_flow_outreach"
         columns:
