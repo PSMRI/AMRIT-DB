@@ -37,6 +37,97 @@ schemaHint: "V6"
 databases:
   db_identity:
     tables:
+      cm_access_grant:
+        canonicalName: "cm_access_grant"
+        columns:
+          grantee_name:
+            canonicalName: "grantee_name"
+            dataType: "VARCHAR"
+            nullable: false
+            strategy: "SUPPRESS"
+          reason:
+            canonicalName: "reason"
+            dataType: "VARCHAR"
+            nullable: false
+            strategy: "SUPPRESS"
+          approval_masked_phone:
+            canonicalName: "approval_masked_phone"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "SUPPRESS"
+      cm_consent_evidence:
+        canonicalName: "cm_consent_evidence"
+        columns:
+          witness_name:
+            canonicalName: "witness_name"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "SUPPRESS"
+          masked_phone:
+            canonicalName: "masked_phone"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "SUPPRESS"
+      cm_consent_notification:
+        canonicalName: "cm_consent_notification"
+        columns:
+          phone:
+            canonicalName: "phone"
+            dataType: "VARCHAR"
+            nullable: false
+            strategy: "SUPPRESS"
+      # Grievance officer's official, published contact: not patient data, kept as is.
+      cm_notice:
+        canonicalName: "cm_notice"
+        columns:
+          grievance_officer_name:
+            canonicalName: "grievance_officer_name"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "PRESERVE"
+          grievance_phone:
+            canonicalName: "grievance_phone"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "PRESERVE"
+          grievance_email:
+            canonicalName: "grievance_email"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "PRESERVE"
+      cm_guardian_link:
+        canonicalName: "cm_guardian_link"
+        columns:
+          guardian_name:
+            canonicalName: "guardian_name"
+            dataType: "VARCHAR"
+            nullable: false
+            strategy: "SUPPRESS"
+          guardian_phone:
+            canonicalName: "guardian_phone"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "SUPPRESS"
+      # Legacy consent upload (Consent-API feature 008): the 12-digit Beneficiary ID as sent, and the
+      # representative's name and remarks (stored encrypted).
+      cm_legacy_row:
+        canonicalName: "cm_legacy_row"
+        columns:
+          beneficiary_id:
+            canonicalName: "beneficiary_id"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "HMAC_HASH"
+          representative_name:
+            canonicalName: "representative_name"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "SUPPRESS"
+          remarks:
+            canonicalName: "remarks"
+            dataType: "TEXT"
+            nullable: true
+            strategy: "SUPPRESS"
       datamigrationtable:
         canonicalName: "datamigrationtable"
       flyway_schema_history:
@@ -737,6 +828,28 @@ databases:
           # Latest error message; can echo patient fields.
           error_detail:
             strategy: "SUPPRESS"
+      # Clinical Specialist assessment (V157): doctor-typed free text can name the patient.
+      t_clinical_assessment:
+        canonicalName: "t_clinical_assessment"
+        columns:
+          CxrInterpretation:
+            strategy: "SUPPRESS"
+          ClinicalNotes:
+            strategy: "SUPPRESS"
+      # Clinical Specialist retest action (V158): BeneficiaryID is the card number,
+      # HMAC'd like every other carrier above.
+      t_clinical_assessment_retest_action:
+        canonicalName: "t_clinical_assessment_retest_action"
+        columns:
+          BeneficiaryID:
+            strategy: "HMAC_HASH"
+      # X-ray details on diagnostic documents (V158): camp-typed free text can name the
+      # patient, so it is suppressed like t_clinical_assessment.ClinicalNotes.
+      tb_diagnostic_document:
+        canonicalName: "tb_diagnostic_document"
+        columns:
+          clinical_notes:
+            strategy: "SUPPRESS"
       i_ben_flow_outreach:
         canonicalName: "i_ben_flow_outreach"
         columns:
@@ -803,6 +916,10 @@ databases:
             strategy: "FAKE_FULLNAME"
           EmergencyContactNo:
             strategy: "FAKE_PHONE"
+          WhatsAppNo:
+            strategy: "FAKE_PHONE"
+          RegistrationNo:
+            strategy: "HMAC_HASH"
           # Passwords are suppressed; run docs/anonymization/uat-user-password-reset.sql
           # on the target after each refresh to restore UAT logins.
           Password:
