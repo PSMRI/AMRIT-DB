@@ -55,9 +55,9 @@ SET @approver = 'Pending legal approval';
 -- =============================================================================================
 DROP TEMPORARY TABLE IF EXISTS tmp_consent_demo_purpose;
 CREATE TEMPORARY TABLE tmp_consent_demo_purpose AS
-SELECT 'P-REG' code, 'Registration' name,
+SELECT 'P-REG' code, 'Registration' Name,
        'Create and keep your health record so that we can identify you at every visit' descr,
-       'DPDP Act 2023 s.7 - legitimate use (health service)' basis, b'1' mand, b'0' withd, NULL days
+       'DPDP Act 2023 s.7 - legitimate use (health service)' basis, b'1' mand, b'0' withd, NULL Days
 UNION ALL SELECT 'P-TRT', 'Treatment',
        'Use your health record to examine, diagnose and treat you',
        'DPDP Act 2023 s.7 - legitimate use (health service)', b'1', b'0', NULL
@@ -74,22 +74,22 @@ UNION ALL SELECT 'P-RES', 'Research',
        'Use your information, with your name and identity removed, for health research and programme improvement',
        'DPDP Act 2023 s.6 - consent', b'0', b'1', 365;
 
-INSERT INTO cm_purpose (purpose_code, version, name, description, legal_basis, is_mandatory,
-  is_withdrawable, validity_days, is_active, CreatedBy)
-SELECT p.code, 1, p.name, p.descr, p.basis, p.mand, p.withd, p.days, b'1', 'consent-demo-seed'
+INSERT INTO cm_purpose (PurposeCode, Version, Name, Description, LegalBasis, IsMandatory,
+  IsWithdrawable, ValidityDays, IsActive, CreatedBy)
+SELECT p.code, 1, p.Name, p.descr, p.basis, p.mand, p.withd, p.Days, b'1', 'consent-demo-seed'
 FROM tmp_consent_demo_purpose p
-WHERE NOT EXISTS (SELECT 1 FROM cm_purpose x WHERE x.purpose_code = p.code AND x.version = 1);
+WHERE NOT EXISTS (SELECT 1 FROM cm_purpose x WHERE x.PurposeCode = p.code AND x.Version = 1);
 
 -- =============================================================================================
 -- Notices: central REGISTRATION and REVISIT, and project 3's own REGISTRATION notice
 -- =============================================================================================
-INSERT INTO cm_notice (notice_code, version_no, context, is_material, status, approved_by, published_at,
-  project_id, grievance_officer_name, grievance_phone, grievance_email, grievance_address, grievance_office_hours,
+INSERT INTO cm_notice (NoticeCode, VersionNo, Context, IsMaterial, Status, ApprovedBy, PublishedAt,
+  ProjectID, GrievanceOfficerName, GrievancePhone, GrievanceEmail, GrievanceAddress, GrievanceOfficeHours,
   CreatedBy)
 SELECT n.code, 1, n.ctx, b'0', 'PUBLISHED', @approver, UTC_TIMESTAMP(3),
-  n.project_id, 'Grievance Officer', n.phone, n.email, n.addr, n.hours, 'consent-demo-seed'
+  n.ProjectID, 'Grievance Officer', n.Phone, n.email, n.addr, n.hours, 'consent-demo-seed'
 FROM (
-  SELECT 'MMU-REGISTRATION' code, 'REGISTRATION' ctx, NULL project_id, '1800-000-0000' phone,
+  SELECT 'MMU-REGISTRATION' code, 'REGISTRATION' ctx, NULL ProjectID, '1800-000-0000' Phone,
          'grievance.demo@example.org' email, 'Grievance Cell, District Health Office' addr,
          'Monday to Friday, 10:00 am – 5:00 pm' hours
   UNION ALL SELECT 'MMU-REVISIT', 'REVISIT', NULL, '1800-000-0000',
@@ -99,51 +99,51 @@ FROM (
          'grievance.p3.demo@example.org', 'Grievance Cell, Programme Office',
          'Monday to Saturday, 9:00 am – 5:00 pm'
 ) n
-WHERE NOT EXISTS (SELECT 1 FROM cm_notice x WHERE x.notice_code = n.code AND x.version_no = 1);
+WHERE NOT EXISTS (SELECT 1 FROM cm_notice x WHERE x.NoticeCode = n.code AND x.VersionNo = 1);
 
 -- Purposes covered by each notice: all six, for the central notices and project 3's own notice.
 -- Re-running adds any missing links, so a database seeded with project 3's earlier three purposes gets all six.
-INSERT INTO cm_notice_purpose (notice_version_id, purpose_code, display_rank, CreatedBy)
-SELECT n.notice_version_id, p.code, p.rnk, 'consent-demo-seed'
+INSERT INTO cm_notice_purpose (NoticeVersionID, PurposeCode, DisplayRank, CreatedBy)
+SELECT n.NoticeVersionID, p.code, p.rnk, 'consent-demo-seed'
 FROM cm_notice n
 JOIN (SELECT 'P-REG' code, 1 rnk UNION ALL SELECT 'P-TRT', 2 UNION ALL SELECT 'P-REM', 3
       UNION ALL SELECT 'P-FAM', 4 UNION ALL SELECT 'P-SHR', 5 UNION ALL SELECT 'P-RES', 6) p
-WHERE n.version_no = 1
-  AND n.notice_code IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3')
+WHERE n.VersionNo = 1
+  AND n.NoticeCode IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3')
   AND NOT EXISTS (SELECT 1 FROM cm_notice_purpose x
-                  WHERE x.notice_version_id = n.notice_version_id AND x.purpose_code = p.code);
+                  WHERE x.NoticeVersionID = n.NoticeVersionID AND x.PurposeCode = p.code);
 
 -- =============================================================================================
 -- Translations: central notices in en, hi, as; project 3 in en, hi.
 -- text_hash covers the six text sections (Consent-API compares it on save).
 -- =============================================================================================
-INSERT INTO cm_notice_translation (notice_version_id, language_code, language_name, body,
-  data_items, retention, recipients, withdrawal_info, grievance_info, text_hash, audio_ref,
-  declaration, representative_declaration, CreatedBy)
-SELECT t.notice_version_id, t.lang, t.lname, t.body, t.items, t.ret, t.rec, t.wd, t.gr,
-  SHA2(CONCAT_WS('\n', t.body, t.items, t.ret, t.rec, t.wd, t.gr), 256), t.audio, t.decl, t.rdecl,
+INSERT INTO cm_notice_translation (NoticeVersionID, LanguageCode, LanguageName, Body,
+  DataItems, Retention, Recipients, WithdrawalInfo, GrievanceInfo, TextHash, AudioRef,
+  Declaration, RepresentativeDeclaration, CreatedBy)
+SELECT t.NoticeVersionID, t.lang, t.lname, t.Body, t.items, t.ret, t.rec, t.wd, t.gr,
+  SHA2(CONCAT_WS('\n', t.Body, t.items, t.ret, t.rec, t.wd, t.gr), 256), t.audio, t.decl, t.rdecl,
   'consent-demo-seed'
 FROM (
-  SELECT n.notice_version_id, 'en' lang, 'English' lname,
-    IF(n.project_id IS NULL, @en_body, @en_body_p) body, @en_items items, @en_ret ret, @en_rec rec,
+  SELECT n.NoticeVersionID, 'en' lang, 'English' lname,
+    IF(n.ProjectID IS NULL, @en_body, @en_body_p) Body, @en_items items, @en_ret ret, @en_rec rec,
     @en_wd wd, @en_gr gr, @en_decl decl, @en_rdecl rdecl,
-    IF(n.project_id IS NULL, CONCAT('notice-', n.notice_code, '-en.mp3'), NULL) audio
+    IF(n.ProjectID IS NULL, CONCAT('notice-', n.NoticeCode, '-en.mp3'), NULL) audio
   FROM cm_notice n
-  WHERE n.notice_code IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3') AND n.version_no = 1
+  WHERE n.NoticeCode IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3') AND n.VersionNo = 1
   UNION ALL
-  SELECT n.notice_version_id, 'hi', 'हिन्दी',
-    IF(n.project_id IS NULL, @hi_body, @hi_body_p), @hi_items, @hi_ret, @hi_rec,
+  SELECT n.NoticeVersionID, 'hi', 'हिन्दी',
+    IF(n.ProjectID IS NULL, @hi_body, @hi_body_p), @hi_items, @hi_ret, @hi_rec,
     @hi_wd, @hi_gr, @hi_decl, @hi_rdecl, NULL
   FROM cm_notice n
-  WHERE n.notice_code IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3') AND n.version_no = 1
+  WHERE n.NoticeCode IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3') AND n.VersionNo = 1
   UNION ALL
-  SELECT n.notice_version_id, 'as', 'অসমীয়া',
+  SELECT n.NoticeVersionID, 'as', 'অসমীয়া',
     @as_body, @as_items, @as_ret, @as_rec, @as_wd, @as_gr, @as_decl, @as_rdecl, NULL
   FROM cm_notice n
-  WHERE n.notice_code IN ('MMU-REGISTRATION', 'MMU-REVISIT') AND n.version_no = 1
+  WHERE n.NoticeCode IN ('MMU-REGISTRATION', 'MMU-REVISIT') AND n.VersionNo = 1
 ) t
 WHERE NOT EXISTS (SELECT 1 FROM cm_notice_translation x
-                  WHERE x.notice_version_id = t.notice_version_id AND x.language_code = t.lang);
+                  WHERE x.NoticeVersionID = t.NoticeVersionID AND x.LanguageCode = t.lang);
 
 -- =============================================================================================
 -- Databases seeded by an earlier version of this script still hold "[DEMO – TODO-LEGAL]"
@@ -151,66 +151,66 @@ WHERE NOT EXISTS (SELECT 1 FROM cm_notice_translation x
 -- notices published from the Admin "Consent message" tab are left alone.
 -- =============================================================================================
 UPDATE cm_purpose p
-JOIN tmp_consent_demo_purpose x ON x.code = p.purpose_code
-SET p.name = x.name, p.description = x.descr, p.legal_basis = x.basis, p.ModifiedBy = 'consent-demo-seed'
-WHERE p.version = 1
-  AND CONCAT_WS(' ', p.name, p.description, p.legal_basis) LIKE '%TODO-LEGAL%';
+JOIN tmp_consent_demo_purpose x ON x.code = p.PurposeCode
+SET p.Name = x.Name, p.Description = x.descr, p.LegalBasis = x.basis, p.ModifiedBy = 'consent-demo-seed'
+WHERE p.Version = 1
+  AND CONCAT_WS(' ', p.Name, p.Description, p.LegalBasis) LIKE '%TODO-LEGAL%';
 
 UPDATE cm_notice
-SET approved_by = @approver,
-    grievance_officer_name = 'Grievance Officer',
-    grievance_phone = COALESCE(grievance_phone, IF(project_id IS NULL, '1800-000-0000', '1800-000-0003')),
-    grievance_email = COALESCE(grievance_email,
-                               IF(project_id IS NULL, 'grievance.demo@example.org', 'grievance.p3.demo@example.org')),
-    grievance_address = IF(project_id IS NULL, 'Grievance Cell, District Health Office',
+SET ApprovedBy = @approver,
+    GrievanceOfficerName = 'Grievance Officer',
+    GrievancePhone = COALESCE(GrievancePhone, IF(ProjectID IS NULL, '1800-000-0000', '1800-000-0003')),
+    GrievanceEmail = COALESCE(GrievanceEmail,
+                               IF(ProjectID IS NULL, 'grievance.demo@example.org', 'grievance.p3.demo@example.org')),
+    GrievanceAddress = IF(ProjectID IS NULL, 'Grievance Cell, District Health Office',
                            'Grievance Cell, Programme Office'),
-    grievance_office_hours = IF(project_id IS NULL, 'Monday to Friday, 10:00 am – 5:00 pm',
+    GrievanceOfficeHours = IF(ProjectID IS NULL, 'Monday to Friday, 10:00 am – 5:00 pm',
                                 'Monday to Saturday, 9:00 am – 5:00 pm'),
     ModifiedBy = 'consent-demo-seed'
-WHERE notice_code IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3') AND version_no = 1
+WHERE NoticeCode IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3') AND VersionNo = 1
   AND CreatedBy = 'consent-demo-seed'
-  AND (grievance_officer_name IS NULL
-       OR CONCAT_WS(' ', grievance_officer_name, grievance_address, grievance_office_hours, approved_by)
+  AND (GrievanceOfficerName IS NULL
+       OR CONCAT_WS(' ', GrievanceOfficerName, GrievanceAddress, GrievanceOfficeHours, ApprovedBy)
           LIKE '%TODO-LEGAL%');
 
 UPDATE cm_notice_translation t
-JOIN cm_notice n ON n.notice_version_id = t.notice_version_id
-SET t.body = CASE t.language_code
-      WHEN 'en' THEN IF(n.project_id IS NULL, @en_body, @en_body_p)
-      WHEN 'hi' THEN IF(n.project_id IS NULL, @hi_body, @hi_body_p)
+JOIN cm_notice n ON n.NoticeVersionID = t.NoticeVersionID
+SET t.Body = CASE t.LanguageCode
+      WHEN 'en' THEN IF(n.ProjectID IS NULL, @en_body, @en_body_p)
+      WHEN 'hi' THEN IF(n.ProjectID IS NULL, @hi_body, @hi_body_p)
       ELSE @as_body END,
-    t.data_items      = CASE t.language_code WHEN 'en' THEN @en_items WHEN 'hi' THEN @hi_items ELSE @as_items END,
-    t.retention       = CASE t.language_code WHEN 'en' THEN @en_ret   WHEN 'hi' THEN @hi_ret   ELSE @as_ret END,
-    t.recipients      = CASE t.language_code WHEN 'en' THEN @en_rec   WHEN 'hi' THEN @hi_rec   ELSE @as_rec END,
-    t.withdrawal_info = CASE t.language_code WHEN 'en' THEN @en_wd    WHEN 'hi' THEN @hi_wd    ELSE @as_wd END,
-    t.grievance_info  = CASE t.language_code WHEN 'en' THEN @en_gr    WHEN 'hi' THEN @hi_gr    ELSE @as_gr END,
-    t.declaration     = CASE t.language_code WHEN 'en' THEN @en_decl  WHEN 'hi' THEN @hi_decl  ELSE @as_decl END,
-    t.representative_declaration =
-                        CASE t.language_code WHEN 'en' THEN @en_rdecl WHEN 'hi' THEN @hi_rdecl ELSE @as_rdecl END,
+    t.DataItems      = CASE t.LanguageCode WHEN 'en' THEN @en_items WHEN 'hi' THEN @hi_items ELSE @as_items END,
+    t.Retention       = CASE t.LanguageCode WHEN 'en' THEN @en_ret   WHEN 'hi' THEN @hi_ret   ELSE @as_ret END,
+    t.Recipients      = CASE t.LanguageCode WHEN 'en' THEN @en_rec   WHEN 'hi' THEN @hi_rec   ELSE @as_rec END,
+    t.WithdrawalInfo = CASE t.LanguageCode WHEN 'en' THEN @en_wd    WHEN 'hi' THEN @hi_wd    ELSE @as_wd END,
+    t.GrievanceInfo  = CASE t.LanguageCode WHEN 'en' THEN @en_gr    WHEN 'hi' THEN @hi_gr    ELSE @as_gr END,
+    t.Declaration     = CASE t.LanguageCode WHEN 'en' THEN @en_decl  WHEN 'hi' THEN @hi_decl  ELSE @as_decl END,
+    t.RepresentativeDeclaration =
+                        CASE t.LanguageCode WHEN 'en' THEN @en_rdecl WHEN 'hi' THEN @hi_rdecl ELSE @as_rdecl END,
     t.ModifiedBy = 'consent-demo-seed'
-WHERE n.notice_code IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3') AND n.version_no = 1
-  AND t.CreatedBy = 'consent-demo-seed' AND t.language_code IN ('en', 'hi', 'as')
-  AND (t.declaration IS NULL
-       OR CONCAT_WS(' ', t.body, t.data_items, t.retention, t.recipients, t.withdrawal_info, t.grievance_info,
-                    t.declaration, t.representative_declaration) LIKE '%TODO-LEGAL%');
+WHERE n.NoticeCode IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3') AND n.VersionNo = 1
+  AND t.CreatedBy = 'consent-demo-seed' AND t.LanguageCode IN ('en', 'hi', 'as')
+  AND (t.Declaration IS NULL
+       OR CONCAT_WS(' ', t.Body, t.DataItems, t.Retention, t.Recipients, t.WithdrawalInfo, t.GrievanceInfo,
+                    t.Declaration, t.RepresentativeDeclaration) LIKE '%TODO-LEGAL%');
 
 -- Recompute text_hash exactly as Consent-API does (SHA-256 of the six sections joined by a newline).
 UPDATE cm_notice_translation t
-JOIN cm_notice n ON n.notice_version_id = t.notice_version_id
-SET t.text_hash = SHA2(CONCAT_WS('\n', t.body, t.data_items, t.retention, t.recipients,
-                                 t.withdrawal_info, t.grievance_info), 256)
-WHERE n.notice_code IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3') AND n.version_no = 1
+JOIN cm_notice n ON n.NoticeVersionID = t.NoticeVersionID
+SET t.TextHash = SHA2(CONCAT_WS('\n', t.Body, t.DataItems, t.Retention, t.Recipients,
+                                 t.WithdrawalInfo, t.GrievanceInfo), 256)
+WHERE n.NoticeCode IN ('MMU-REGISTRATION', 'MMU-REVISIT', 'MMU-REGISTRATION-P3') AND n.VersionNo = 1
   AND t.CreatedBy = 'consent-demo-seed';
 
 DROP TEMPORARY TABLE IF EXISTS tmp_consent_demo_purpose;
 
 -- Check: this should return no rows.
-SELECT 'purpose' tbl, purpose_code ref, name txt FROM cm_purpose
- WHERE CONCAT_WS(' ', name, description, legal_basis) LIKE '%TODO-LEGAL%'
+SELECT 'purpose' tbl, PurposeCode ref, Name txt FROM cm_purpose
+ WHERE CONCAT_WS(' ', Name, Description, LegalBasis) LIKE '%TODO-LEGAL%'
 UNION ALL
-SELECT 'translation', CONCAT(notice_version_id, '/', language_code), LEFT(body, 60) FROM cm_notice_translation
- WHERE CONCAT_WS(' ', body, data_items, retention, recipients, withdrawal_info, grievance_info, declaration,
-                 representative_declaration) LIKE '%TODO-LEGAL%'
+SELECT 'translation', CONCAT(NoticeVersionID, '/', LanguageCode), LEFT(Body, 60) FROM cm_notice_translation
+ WHERE CONCAT_WS(' ', Body, DataItems, Retention, Recipients, WithdrawalInfo, GrievanceInfo, Declaration,
+                 RepresentativeDeclaration) LIKE '%TODO-LEGAL%'
 UNION ALL
-SELECT 'notice', notice_code, grievance_officer_name FROM cm_notice
- WHERE CONCAT_WS(' ', grievance_officer_name, grievance_address, grievance_office_hours, approved_by) LIKE '%TODO-LEGAL%';
+SELECT 'notice', NoticeCode, GrievanceOfficerName FROM cm_notice
+ WHERE CONCAT_WS(' ', GrievanceOfficerName, GrievanceAddress, GrievanceOfficeHours, ApprovedBy) LIKE '%TODO-LEGAL%';
