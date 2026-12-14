@@ -29,36 +29,36 @@
 -- (V127); servers that upload them had the three columns added by hand. A database built from
 -- the migrations alone lacked them, so the upload of these tables failed there and the triggers
 -- below could not be created. Added here where missing.
-DROP PROCEDURE IF EXISTS v157_add_column_if_missing;
+DROP PROCEDURE IF EXISTS sync_edit_add_column_if_missing;
 
 DELIMITER $$
 
-CREATE PROCEDURE v157_add_column_if_missing(IN p_table VARCHAR(64), IN p_column VARCHAR(64), IN p_definition VARCHAR(100))
+CREATE PROCEDURE sync_edit_add_column_if_missing(IN p_table VARCHAR(64), IN p_column VARCHAR(64), IN p_definition VARCHAR(100))
 BEGIN
     IF (SELECT COUNT(*) FROM information_schema.tables
          WHERE table_schema = 'db_iemr' AND table_name = p_table) > 0
        AND (SELECT COUNT(*) FROM information_schema.columns
              WHERE table_schema = 'db_iemr' AND table_name = p_table AND column_name = p_column) = 0 THEN
-        SET @v157_sql = CONCAT('ALTER TABLE `db_iemr`.`', p_table, '` ADD COLUMN `', p_column, '` ', p_definition);
-        PREPARE v157_stmt FROM @v157_sql;
-        EXECUTE v157_stmt;
-        DEALLOCATE PREPARE v157_stmt;
+        SET @sync_edit_sql = CONCAT('ALTER TABLE `db_iemr`.`', p_table, '` ADD COLUMN `', p_column, '` ', p_definition);
+        PREPARE sync_edit_stmt FROM @sync_edit_sql;
+        EXECUTE sync_edit_stmt;
+        DEALLOCATE PREPARE sync_edit_stmt;
     END IF;
 END$$
 
 DELIMITER ;
 
-CALL v157_add_column_if_missing('tb_confirmed_cases', 'SyncedDate', 'DATETIME NULL');
-CALL v157_add_column_if_missing('tb_confirmed_cases', 'Syncedby', 'VARCHAR(50) NULL');
-CALL v157_add_column_if_missing('tb_confirmed_cases', 'SyncFailureReason', 'VARCHAR(255) NULL');
-CALL v157_add_column_if_missing('tb_screening', 'SyncedDate', 'DATETIME NULL');
-CALL v157_add_column_if_missing('tb_screening', 'Syncedby', 'VARCHAR(50) NULL');
-CALL v157_add_column_if_missing('tb_screening', 'SyncFailureReason', 'VARCHAR(255) NULL');
-CALL v157_add_column_if_missing('tb_suspected', 'SyncedDate', 'DATETIME NULL');
-CALL v157_add_column_if_missing('tb_suspected', 'Syncedby', 'VARCHAR(50) NULL');
-CALL v157_add_column_if_missing('tb_suspected', 'SyncFailureReason', 'VARCHAR(255) NULL');
+CALL sync_edit_add_column_if_missing('tb_confirmed_cases', 'SyncedDate', 'DATETIME NULL');
+CALL sync_edit_add_column_if_missing('tb_confirmed_cases', 'Syncedby', 'VARCHAR(50) NULL');
+CALL sync_edit_add_column_if_missing('tb_confirmed_cases', 'SyncFailureReason', 'VARCHAR(255) NULL');
+CALL sync_edit_add_column_if_missing('tb_screening', 'SyncedDate', 'DATETIME NULL');
+CALL sync_edit_add_column_if_missing('tb_screening', 'Syncedby', 'VARCHAR(50) NULL');
+CALL sync_edit_add_column_if_missing('tb_screening', 'SyncFailureReason', 'VARCHAR(255) NULL');
+CALL sync_edit_add_column_if_missing('tb_suspected', 'SyncedDate', 'DATETIME NULL');
+CALL sync_edit_add_column_if_missing('tb_suspected', 'Syncedby', 'VARCHAR(50) NULL');
+CALL sync_edit_add_column_if_missing('tb_suspected', 'SyncFailureReason', 'VARCHAR(255) NULL');
 
-DROP PROCEDURE IF EXISTS v157_add_column_if_missing;
+DROP PROCEDURE IF EXISTS sync_edit_add_column_if_missing;
 
 CREATE TABLE IF NOT EXISTS `db_iemr`.`t_sync_local_setting` (
   `SettingName`  VARCHAR(50)  NOT NULL,

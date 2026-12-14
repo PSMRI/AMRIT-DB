@@ -1,4 +1,4 @@
--- Generates the "edited after upload" triggers of dbiemr/V157 and dbidentity/V41.
+-- Generates the "edited after upload" triggers of dbiemr/V167 and dbidentity/V44.
 --
 -- Run it against a database that has the full list of uploaded tables in db_iemr.m_synctabledetail
 -- (a camp laptop or the central server) and paste the output into a NEW migration:

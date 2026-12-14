@@ -1,5 +1,5 @@
 -- Beneficiary tables: an uploaded row edited on the van / camp laptop is uploaded again.
--- See dbiemr/V157 for how it works. The switch table lives in db_iemr; it is created here too, so
+-- See dbiemr/V167 for how it works. The switch table lives in db_iemr; it is created here too, so
 -- that these triggers never meet a missing table whichever schema is migrated first.
 --
 -- Privileges: a trigger runs as its definer, the db_identity migration user, which must be able to
@@ -62,5 +62,36 @@ CREATE TRIGGER `trg_sync_edit_i_householddetails` BEFORE UPDATE ON `i_householdd
 
 DROP TRIGGER IF EXISTS `trg_sync_edit_m_beneficiaryregidmapping`;
 CREATE TRIGGER `trg_sync_edit_m_beneficiaryregidmapping` BEFORE UPDATE ON `m_beneficiaryregidmapping` FOR EACH ROW
+  SET NEW.Processed = IF(OLD.Processed = 'P' AND NEW.Processed = 'P' AND NEW.SyncedDate <=> OLD.SyncedDate AND NEW.VanSerialNo <=> OLD.VanSerialNo AND NEW.CentralID <=> OLD.CentralID AND NEW.LastDownSyncDate <=> OLD.LastDownSyncDate AND (SELECT SettingValue FROM db_iemr.t_sync_local_setting WHERE SettingName = 'van_edit_resync') = '1', 'U', NEW.Processed);
+
+-- Consent tables (registered for upload in dbidentity/V41): a consent changed on the laptop after
+-- upload, such as a withdrawal, is uploaded again.
+
+DROP TRIGGER IF EXISTS `trg_sync_edit_cm_access_grant`;
+CREATE TRIGGER `trg_sync_edit_cm_access_grant` BEFORE UPDATE ON `cm_access_grant` FOR EACH ROW
+  SET NEW.Processed = IF(OLD.Processed = 'P' AND NEW.Processed = 'P' AND NEW.SyncedDate <=> OLD.SyncedDate AND NEW.VanSerialNo <=> OLD.VanSerialNo AND NEW.CentralID <=> OLD.CentralID AND NEW.LastDownSyncDate <=> OLD.LastDownSyncDate AND (SELECT SettingValue FROM db_iemr.t_sync_local_setting WHERE SettingName = 'van_edit_resync') = '1', 'U', NEW.Processed);
+
+DROP TRIGGER IF EXISTS `trg_sync_edit_cm_audit_log`;
+CREATE TRIGGER `trg_sync_edit_cm_audit_log` BEFORE UPDATE ON `cm_audit_log` FOR EACH ROW
+  SET NEW.Processed = IF(OLD.Processed = 'P' AND NEW.Processed = 'P' AND NEW.SyncedDate <=> OLD.SyncedDate AND NEW.VanSerialNo <=> OLD.VanSerialNo AND NEW.CentralID <=> OLD.CentralID AND NEW.LastDownSyncDate <=> OLD.LastDownSyncDate AND (SELECT SettingValue FROM db_iemr.t_sync_local_setting WHERE SettingName = 'van_edit_resync') = '1', 'U', NEW.Processed);
+
+DROP TRIGGER IF EXISTS `trg_sync_edit_cm_consent`;
+CREATE TRIGGER `trg_sync_edit_cm_consent` BEFORE UPDATE ON `cm_consent` FOR EACH ROW
+  SET NEW.Processed = IF(OLD.Processed = 'P' AND NEW.Processed = 'P' AND NEW.SyncedDate <=> OLD.SyncedDate AND NEW.VanSerialNo <=> OLD.VanSerialNo AND NEW.CentralID <=> OLD.CentralID AND NEW.LastDownSyncDate <=> OLD.LastDownSyncDate AND (SELECT SettingValue FROM db_iemr.t_sync_local_setting WHERE SettingName = 'van_edit_resync') = '1', 'U', NEW.Processed);
+
+DROP TRIGGER IF EXISTS `trg_sync_edit_cm_consent_evidence`;
+CREATE TRIGGER `trg_sync_edit_cm_consent_evidence` BEFORE UPDATE ON `cm_consent_evidence` FOR EACH ROW
+  SET NEW.Processed = IF(OLD.Processed = 'P' AND NEW.Processed = 'P' AND NEW.SyncedDate <=> OLD.SyncedDate AND NEW.VanSerialNo <=> OLD.VanSerialNo AND NEW.CentralID <=> OLD.CentralID AND NEW.LastDownSyncDate <=> OLD.LastDownSyncDate AND (SELECT SettingValue FROM db_iemr.t_sync_local_setting WHERE SettingName = 'van_edit_resync') = '1', 'U', NEW.Processed);
+
+DROP TRIGGER IF EXISTS `trg_sync_edit_cm_consent_notification`;
+CREATE TRIGGER `trg_sync_edit_cm_consent_notification` BEFORE UPDATE ON `cm_consent_notification` FOR EACH ROW
+  SET NEW.Processed = IF(OLD.Processed = 'P' AND NEW.Processed = 'P' AND NEW.SyncedDate <=> OLD.SyncedDate AND NEW.VanSerialNo <=> OLD.VanSerialNo AND NEW.CentralID <=> OLD.CentralID AND NEW.LastDownSyncDate <=> OLD.LastDownSyncDate AND (SELECT SettingValue FROM db_iemr.t_sync_local_setting WHERE SettingName = 'van_edit_resync') = '1', 'U', NEW.Processed);
+
+DROP TRIGGER IF EXISTS `trg_sync_edit_cm_consent_purpose`;
+CREATE TRIGGER `trg_sync_edit_cm_consent_purpose` BEFORE UPDATE ON `cm_consent_purpose` FOR EACH ROW
+  SET NEW.Processed = IF(OLD.Processed = 'P' AND NEW.Processed = 'P' AND NEW.SyncedDate <=> OLD.SyncedDate AND NEW.VanSerialNo <=> OLD.VanSerialNo AND NEW.CentralID <=> OLD.CentralID AND NEW.LastDownSyncDate <=> OLD.LastDownSyncDate AND (SELECT SettingValue FROM db_iemr.t_sync_local_setting WHERE SettingName = 'van_edit_resync') = '1', 'U', NEW.Processed);
+
+DROP TRIGGER IF EXISTS `trg_sync_edit_cm_guardian_link`;
+CREATE TRIGGER `trg_sync_edit_cm_guardian_link` BEFORE UPDATE ON `cm_guardian_link` FOR EACH ROW
   SET NEW.Processed = IF(OLD.Processed = 'P' AND NEW.Processed = 'P' AND NEW.SyncedDate <=> OLD.SyncedDate AND NEW.VanSerialNo <=> OLD.VanSerialNo AND NEW.CentralID <=> OLD.CentralID AND NEW.LastDownSyncDate <=> OLD.LastDownSyncDate AND (SELECT SettingValue FROM db_iemr.t_sync_local_setting WHERE SettingName = 'van_edit_resync') = '1', 'U', NEW.Processed);
 
