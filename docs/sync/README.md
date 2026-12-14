@@ -15,10 +15,13 @@ so the edit never reached central.
 Each uploaded table therefore has a `BEFORE UPDATE` trigger named `trg_sync_edit_<table>`. It sets
 `Processed` to `'U'` when an already uploaded row is changed, unless the change is one of the sync's own
 writes (it changes `SyncedDate`, `VanSerialNo`, `CentralID` or `LastDownSyncDate`, or sets `Processed`
-itself).
+itself to another value).
 
 The triggers act only where `db_iemr.t_sync_local_setting` has `van_edit_resync = '1'`. MMU-API sets
 that at start-up on a van or camp laptop. On the central server it stays `'0'` and the triggers do nothing.
+
+The `db_identity` triggers read that `db_iemr` table, so the account that runs the `db_identity`
+migrations needs `SELECT` on `db_iemr.t_sync_local_setting`. Without it, saves to those tables fail.
 
 The triggers are installed by `dbiemr/V167__Sync_Edit_Resync_Triggers.sql` and
 `dbidentity/V44__Sync_Edit_Resync_Triggers.sql`.
@@ -54,7 +57,8 @@ on tables that have them.
 2. Paste them into a **new** migration in the matching folder (`dbiemr` or `dbidentity`). Do not edit a
    migration that has already been merged.
 3. If the table is uploaded but the generator does not print it, the table is missing one of the three
-   columns above. Add the column in the same migration, before the trigger.
+   columns above. Add the column to the database you are generating from, run the generator again, and
+   put both the `ALTER TABLE` and the trigger in the new migration, the column first.
 
 To see which uploaded tables have no trigger yet, compare the generator's output with:
 
