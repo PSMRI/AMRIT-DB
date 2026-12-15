@@ -1,4 +1,4 @@
--- Generates the "edited after upload" triggers of dbiemr/V167 and dbidentity/V44.
+-- Generates the "edited after upload" triggers of dbiemr/V166 and dbidentity/V44.
 -- Not a migration; Flyway never runs it. See docs/sync/README.md for when and how to use it.
 --
 -- Run it against a database that has the full list of uploaded tables in db_iemr.m_synctabledetail

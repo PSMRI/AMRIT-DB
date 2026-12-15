@@ -1,5 +1,5 @@
 -- Beneficiary tables: an uploaded row edited on the van / camp laptop is uploaded again.
--- See dbiemr/V167 for how it works. The switch table db_iemr.t_sync_local_setting is created and
+-- See dbiemr/V166 for how it works. The switch table db_iemr.t_sync_local_setting is created and
 -- seeded there; db_iemr is always migrated before db_identity, so it exists when these run.
 --
 -- Privileges: a trigger runs as its definer, the db_identity migration user. That user must be

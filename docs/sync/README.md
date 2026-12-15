@@ -23,7 +23,7 @@ that at start-up on a van or camp laptop. On the central server it stays `'0'` a
 The `db_identity` triggers read that `db_iemr` table, so the account that runs the `db_identity`
 migrations needs `SELECT` on `db_iemr.t_sync_local_setting`. Without it, saves to those tables fail.
 
-The triggers are installed by `dbiemr/V167__Sync_Edit_Resync_Triggers.sql` and
+The triggers are installed by `dbiemr/V166__Sync_Edit_Resync_Triggers.sql` and
 `dbidentity/V44__Sync_Edit_Resync_Triggers.sql`.
 
 ## Why a generator is needed
