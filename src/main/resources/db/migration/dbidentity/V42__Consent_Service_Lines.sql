@@ -63,8 +63,11 @@ SELECT s.notice_code, m.new_version, s.context, b'0', 'PUBLISHED', s.approved_by
 FROM tmp_cm_neutral m
 JOIN cm_notice s ON s.notice_version_id = m.src_id;
 
+-- Joined through the source row so notice_code is compared cm_notice to cm_notice: the temporary table takes the
+-- database's default collation, which can differ from the table's (utf8mb4_0900_ai_ci vs utf8mb4_unicode_ci).
 UPDATE tmp_cm_neutral m
-JOIN cm_notice n ON n.notice_code = m.notice_code AND n.version_no = m.new_version
+JOIN cm_notice s ON s.notice_version_id = m.src_id
+JOIN cm_notice n ON n.notice_code = s.notice_code AND n.version_no = m.new_version
 SET m.new_id = n.notice_version_id;
 
 -- The same purposes, in the same order.
