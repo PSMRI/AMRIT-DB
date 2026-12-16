@@ -17,6 +17,11 @@ Each uploaded table therefore has a `BEFORE UPDATE` trigger named `trg_sync_edit
 writes (it changes `SyncedDate`, `VanSerialNo`, `CentralID` or `LastDownSyncDate`, or sets `Processed`
 itself to another value).
 
+One more write is left alone: the vendor poller records each poll of an open diagnostic order in
+`last_polled_at`, every few seconds. An update that changes `last_polled_at` is not an edit
+(`dbiemr/V169__Sync_Edit_Trigger_Ignore_Order_Poll.sql`). A job that writes bookkeeping onto uploaded
+rows needs the same treatment, or its rows are uploaded again on every sync.
+
 The triggers act only where `db_iemr.t_sync_local_setting` has `van_edit_resync = '1'`. MMU-API sets
 that at start-up on a van or camp laptop. On the central server it stays `'0'` and the triggers do nothing.
 
@@ -48,8 +53,8 @@ mysql -N -r --init-command="SET @target_schema='db_identity'" < docs/sync/genera
 ```
 
 It prints one trigger per table that is in `m_synctabledetail`, is not a master table, and has the
-`Processed`, `SyncedDate` and `VanSerialNo` columns. `CentralID` and `LastDownSyncDate` are compared only
-on tables that have them.
+`Processed`, `SyncedDate` and `VanSerialNo` columns. `CentralID`, `LastDownSyncDate` and `last_polled_at`
+are compared only on tables that have them.
 
 ## What to do with the output
 
