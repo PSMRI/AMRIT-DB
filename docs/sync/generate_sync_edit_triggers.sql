@@ -1,4 +1,4 @@
--- Generates the "edited after upload" triggers of dbiemr/V166, V167 and dbidentity/V44.
+-- Generates the "edited after upload" triggers of dbiemr/V166, V169 and dbidentity/V44.
 -- Not a migration; Flyway never runs it. See docs/sync/README.md for when and how to use it.
 --
 -- Run it against a database that has the full list of uploaded tables in db_iemr.m_synctabledetail
@@ -11,7 +11,7 @@
 -- migration (released migrations are never edited).
 --
 -- One trigger per uploaded, non-master table. CentralID, LastDownSyncDate and last_polled_at (the
--- vendor poller's own write, dbiemr/V167) are compared only where the table has them.
+-- vendor poller's own write, dbiemr/V169) are compared only where the table has them.
 
 SELECT CONCAT(
   'DROP TRIGGER IF EXISTS `trg_sync_edit_', LOWER(t.TABLE_NAME), '`;\n',

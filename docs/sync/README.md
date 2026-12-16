@@ -19,7 +19,7 @@ itself to another value).
 
 One more write is left alone: the vendor poller records each poll of an open diagnostic order in
 `last_polled_at`, every few seconds. An update that changes `last_polled_at` is not an edit
-(`dbiemr/V167__Sync_Edit_Trigger_Ignore_Order_Poll.sql`). A job that writes bookkeeping onto uploaded
+(`dbiemr/V169__Sync_Edit_Trigger_Ignore_Order_Poll.sql`). A job that writes bookkeeping onto uploaded
 rows needs the same treatment, or its rows are uploaded again on every sync.
 
 The triggers act only where `db_iemr.t_sync_local_setting` has `van_edit_resync = '1'`. MMU-API sets
