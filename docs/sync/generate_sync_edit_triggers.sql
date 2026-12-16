@@ -1,4 +1,4 @@
--- Generates the "edited after upload" triggers of dbiemr/V166 and dbidentity/V44.
+-- Generates the "edited after upload" triggers of dbiemr/V166, V167 and dbidentity/V44.
 -- Not a migration; Flyway never runs it. See docs/sync/README.md for when and how to use it.
 --
 -- Run it against a database that has the full list of uploaded tables in db_iemr.m_synctabledetail
@@ -10,8 +10,8 @@
 -- Run it again whenever a table is added to m_synctabledetail, and ship the new trigger in a new
 -- migration (released migrations are never edited).
 --
--- One trigger per uploaded, non-master table. CentralID and LastDownSyncDate are compared only
--- where the table has them.
+-- One trigger per uploaded, non-master table. CentralID, LastDownSyncDate and last_polled_at (the
+-- vendor poller's own write, dbiemr/V167) are compared only where the table has them.
 
 SELECT CONCAT(
   'DROP TRIGGER IF EXISTS `trg_sync_edit_', LOWER(t.TABLE_NAME), '`;\n',
@@ -20,6 +20,7 @@ SELECT CONCAT(
   ' AND NEW.SyncedDate <=> OLD.SyncedDate AND NEW.VanSerialNo <=> OLD.VanSerialNo',
   IF(SUM(LOWER(c.COLUMN_NAME) = 'centralid') > 0, ' AND NEW.CentralID <=> OLD.CentralID', ''),
   IF(SUM(LOWER(c.COLUMN_NAME) = 'lastdownsyncdate') > 0, ' AND NEW.LastDownSyncDate <=> OLD.LastDownSyncDate', ''),
+  IF(SUM(LOWER(c.COLUMN_NAME) = 'last_polled_at') > 0, ' AND NEW.last_polled_at <=> OLD.last_polled_at', ''),
   ' AND (SELECT SettingValue FROM db_iemr.t_sync_local_setting WHERE SettingName = ''van_edit_resync'') = ''1'', ''U'', NEW.Processed);\n')
 FROM (SELECT DISTINCT LOWER(SchemaName) AS schema_name, LOWER(TableName) AS table_name
         FROM db_iemr.m_synctabledetail
