@@ -11,6 +11,10 @@ USE db_identity;
 --    patient declaration and the guardian message (Consent-API sets it on publish), 1 = older rows.
 -- 3. cm_purpose_translation: purpose name and description per language, for one purpose version (cm_purpose.PurposeID).
 -- 4. Download masters, so vans show the same languages, messages and purposes offline.
+-- 5. cm_consent_evidence: each playback of a consent recording is kept as consent evidence (Consent-API feature 019,
+--    specs/019-audio-playback-evidence), type AUDIO_PLAYBACK: AudioType (MESSAGE, DECLARATION or GUARDIAN),
+--    PlaybackStartedAt and PlaybackEndedAt (device time), PlayedToEnd; DurationSec = seconds played, SHA256 = the
+--    recording's SHA-256. The van upload (m_synctabledetail) lists the new columns.
 --
 -- Numbered V46: V44 on main is Sync_Edit_Resync_Triggers; the purpose admin migration (branch nd/vs/admin_consent,
 -- still V44 there) must become V45 before merging. Vans run the same migration. Safe to run again.
@@ -181,3 +185,23 @@ SELECT 'db_identity', 'cm_purpose_translation',
   'PurposeTranslationID', 'A', NULL, b'0', 'N', 'consent-languages', NOW()
   FROM DUAL
  WHERE NOT EXISTS (SELECT 1 FROM db_iemr.m_downloadmastertable WHERE SchemaName = 'db_identity' AND TableName = 'cm_purpose_translation');
+
+-- 5. Audio playback evidence on cm_consent_evidence (one statement, skipped when the columns are present).
+SET @tablename = 'cm_consent_evidence';
+
+SET @columnname = 'AudioType';
+SET @preparedStatement = (SELECT IF(
+  (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @dbname AND TABLE_NAME = @tablename AND COLUMN_NAME = @columnname) > 0,
+  'SELECT 1',
+  CONCAT('ALTER TABLE ', @dbname, '.', @tablename, ' ADD COLUMN AudioType VARCHAR(15) NULL COMMENT ''AUDIO_PLAYBACK: MESSAGE, DECLARATION or GUARDIAN'', ADD COLUMN PlaybackStartedAt DATETIME(3) NULL COMMENT ''AUDIO_PLAYBACK: device time play started'', ADD COLUMN PlaybackEndedAt DATETIME(3) NULL COMMENT ''AUDIO_PLAYBACK: device time play stopped or ended'', ADD COLUMN PlayedToEnd BIT(1) NULL COMMENT ''AUDIO_PLAYBACK: 1 = played to the end''')
+));
+PREPARE stmt FROM @preparedStatement;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- Van upload of cm_consent_evidence: the four playback columns appended to its lists (once).
+UPDATE db_iemr.m_synctabledetail
+   SET ServerColumnName = CONCAT(ServerColumnName, ',AudioType,PlaybackStartedAt,PlaybackEndedAt,PlayedToEnd'),
+       VanColumnName = CONCAT(VanColumnName, ',AudioType,date_format(PlaybackStartedAt,''%Y-%m-%d %H:%i:%s.%f''),date_format(PlaybackEndedAt,''%Y-%m-%d %H:%i:%s.%f''),PlayedToEnd')
+ WHERE SchemaName = 'db_identity' AND TableName = 'cm_consent_evidence'
+   AND ServerColumnName NOT LIKE '%AudioType%';
