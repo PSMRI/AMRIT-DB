@@ -15,6 +15,11 @@ USE db_identity;
 --    specs/019-audio-playback-evidence), type AUDIO_PLAYBACK: AudioType (MESSAGE, DECLARATION or GUARDIAN),
 --    PlaybackStartedAt and PlaybackEndedAt (device time), PlayedToEnd; DurationSec = seconds played, SHA256 = the
 --    recording's SHA-256. The van upload (m_synctabledetail) lists the new columns.
+-- 6. cm_rights_request: the review queue for the admin / grievance officer (Consent-API feature 021,
+--    specs/021-withdrawal-review-erasure): one WITHDRAWAL_REVIEW per withdrawal (C13: keep with a legal reason, anonymise
+--    or delete) and ERASURE requests raised by staff or by the beneficiary on the portal (C21). The decision and its
+--    completion are recorded; the deletion itself is done by the team that owns the data. Central only: not uploaded by
+--    vans (central opens the review of an uploaded van withdrawal itself).
 --
 -- Numbered V46: V44 on main is Sync_Edit_Resync_Triggers; the purpose admin migration (branch nd/vs/admin_consent,
 -- still V44 there) must become V45 before merging. Vans run the same migration. Safe to run again.
@@ -205,3 +210,55 @@ UPDATE db_iemr.m_synctabledetail
        VanColumnName = CONCAT(VanColumnName, ',AudioType,date_format(PlaybackStartedAt,''%Y-%m-%d %H:%i:%s.%f''),date_format(PlaybackEndedAt,''%Y-%m-%d %H:%i:%s.%f''),PlayedToEnd')
  WHERE SchemaName = 'db_identity' AND TableName = 'cm_consent_evidence'
    AND ServerColumnName NOT LIKE '%AudioType%';
+
+-- 6. Rights requests: withdrawal reviews and erasure requests (central only). Standard (V38) and sync (V41) columns.
+CREATE TABLE IF NOT EXISTS cm_rights_request (
+  RightsRequestID         BIGINT        NOT NULL AUTO_INCREMENT,
+  ReferenceNo             VARCHAR(20)   NOT NULL COMMENT 'given to the beneficiary: RR + India date yyMMdd + 5 digits',
+  RequestType             VARCHAR(25)   NOT NULL COMMENT 'WITHDRAWAL_REVIEW or ERASURE',
+  SourceKey               VARCHAR(120)  NOT NULL COMMENT 'one row per withdrawal (W:<ConsentID>) or per Idempotency-Key',
+  BeneficiaryRegID        BIGINT        NOT NULL,
+  ConsentID               VARCHAR(36)   NULL COMMENT 'the withdrawal event, or the consent of the SMS link',
+  PurposeCodes            VARCHAR(500)  NULL COMMENT 'comma-separated; NULL = all of the beneficiary''s data',
+  Channel                 VARCHAR(20)   NOT NULL COMMENT 'SYSTEM (a withdrawal), STAFF or PORTAL',
+  ServiceLine             VARCHAR(30)   NULL,
+  ProviderServiceMapID    INT           NULL,
+  FacilityID              INT           NULL,
+  RequestedBy             BIGINT        NULL COMMENT 'staff user ID; 0 = the beneficiary on the portal; NULL = system',
+  RemarksEncrypted        VARCHAR(2000) NULL COMMENT 'AES-256-GCM',
+  Status                  VARCHAR(20)   NOT NULL COMMENT 'OPEN, ACTION_PENDING (anonymise or delete to be done), CLOSED',
+  RaisedAt                DATETIME(3)   NOT NULL,
+  DueAt                   DATETIME(3)   NOT NULL COMMENT 'decision due (consent.rights.due-days)',
+  Decision                VARCHAR(15)   NULL COMMENT 'KEEP, ANONYMISE or DELETE',
+  LegalReason             VARCHAR(500)  NULL COMMENT 'required for KEEP',
+  DecisionNoteEncrypted   VARCHAR(2000) NULL,
+  DecidedBy               BIGINT        NULL,
+  DecidedAt               DATETIME(3)   NULL,
+  CompletionNoteEncrypted VARCHAR(2000) NULL,
+  CompletedBy             BIGINT        NULL,
+  CompletedAt             DATETIME(3)   NULL,
+  CreatedBy               VARCHAR(50)   NOT NULL,
+  CreatedDate             DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  ModifiedBy              VARCHAR(50)   NULL,
+  LastModDate             DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  Deleted                 BIT(1)        NOT NULL DEFAULT b'0',
+  Processed               CHAR(4)       NOT NULL DEFAULT 'N',
+  VanSerialNo             BIGINT        NULL,
+  VanID                   INT           NULL,
+  VehicalNo               VARCHAR(30)   NULL,
+  ParkingPlaceID          INT           NULL,
+  SyncedBy                VARCHAR(30)   NULL,
+  SyncedDate              DATETIME      NULL,
+  SyncFailureReason       VARCHAR(500)  NULL,
+  ReservedForChange       VARCHAR(30)   NULL,
+  DownSynced              CHAR(1)       NOT NULL DEFAULT 'N' COMMENT 'N never sent / P delivered / U update pending / F conflict',
+  DownSyncDate            DATETIME      NULL,
+  DownSyncFailureReason   VARCHAR(255)  NULL,
+  LastDownSyncDate        DATETIME      NULL,
+  CentralID               BIGINT        NULL COMMENT 'primary key of this row in the central DB',
+  PRIMARY KEY (RightsRequestID),
+  UNIQUE KEY uk_cm_rights_request_ref (ReferenceNo),
+  UNIQUE KEY uk_cm_rights_request_source (SourceKey),
+  KEY idx_cm_rights_request_status (Status, DueAt),
+  KEY idx_cm_rights_request_ben (BeneficiaryRegID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
