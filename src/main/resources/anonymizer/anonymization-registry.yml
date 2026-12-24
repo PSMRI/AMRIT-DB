@@ -128,6 +128,31 @@ databases:
             dataType: "TEXT"
             nullable: true
             strategy: "SUPPRESS"
+      # Withdrawal reviews and erasure requests (dbidentity V46): remarks and notes are stored encrypted,
+      # the legal reason is free text typed by staff.
+      cm_rights_request:
+        canonicalName: "cm_rights_request"
+        columns:
+          RemarksEncrypted:
+            canonicalName: "RemarksEncrypted"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "SUPPRESS"
+          LegalReason:
+            canonicalName: "LegalReason"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "SUPPRESS"
+          DecisionNoteEncrypted:
+            canonicalName: "DecisionNoteEncrypted"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "SUPPRESS"
+          CompletionNoteEncrypted:
+            canonicalName: "CompletionNoteEncrypted"
+            dataType: "VARCHAR"
+            nullable: true
+            strategy: "SUPPRESS"
       datamigrationtable:
         canonicalName: "datamigrationtable"
       flyway_schema_history:
