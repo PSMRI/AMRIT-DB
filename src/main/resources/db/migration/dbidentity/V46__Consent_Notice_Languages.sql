@@ -21,8 +21,7 @@ USE db_identity;
 --    completion are recorded; the deletion itself is done by the team that owns the data. Central only: not uploaded by
 --    vans (central opens the review of an uploaded van withdrawal itself).
 --
--- Numbered V46: V44 on main is Sync_Edit_Resync_Triggers; the purpose admin migration (branch nd/vs/admin_consent,
--- still V44 there) must become V45 before merging. Vans run the same migration. Safe to run again.
+-- Runs after V45 (Consent_Purpose_Admin). Vans run the same migration. Safe to run again.
 
 SET @dbname = 'db_identity';
 
@@ -164,7 +163,7 @@ CREATE TABLE IF NOT EXISTS cm_purpose_translation (
   KEY ix_cm_purpose_translation_code (PurposeCode, LanguageCode)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- 4. Download masters (central -> van), same form as V41/V43/V44: primary key first, datetimes as text on the
+-- 4. Download masters (central -> van), same form as V41/V43/V45: primary key first, datetimes as text on the
 -- server list, plain names on the van list, sync columns left out.
 UPDATE db_iemr.m_downloadmastertable
    SET ServerColumnName = 'TranslationID,NoticeVersionID,LanguageCode,LanguageName,Body,DataItems,Retention,Recipients,WithdrawalInfo,GrievanceInfo,TextHash,TextHashVersion,AudioRef,DeclarationAudioRef,RepresentativeDeclarationAudioRef,AudioSHA256,DeclarationAudioSHA256,RepresentativeDeclarationAudioSHA256,HelplineScript,CreatedBy,date_format(CreatedDate,''%Y-%m-%d %H:%i:%s.%f''),ModifiedBy,date_format(LastModDate,''%Y-%m-%d %H:%i:%s.%f''),Deleted,Declaration,RepresentativeDeclaration,MachineTranslated,SourceVersion',
