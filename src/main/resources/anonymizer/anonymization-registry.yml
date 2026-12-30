@@ -853,13 +853,19 @@ databases:
           # Latest error message; can echo patient fields.
           error_detail:
             strategy: "SUPPRESS"
-      # Clinical Specialist assessment (V157): doctor-typed free text can name the patient.
+      # Clinical Specialist assessment (V157, V183): doctor-typed free text can name the patient.
       t_clinical_assessment:
         canonicalName: "t_clinical_assessment"
         columns:
           CxrInterpretation:
             strategy: "SUPPRESS"
           ClinicalNotes:
+            strategy: "SUPPRESS"
+          AbnormalityLocationOtherSites:
+            strategy: "SUPPRESS"
+          OtherNonRespiratoryCondition:
+            strategy: "SUPPRESS"
+          CxrOtherFindings:
             strategy: "SUPPRESS"
       # Clinical Specialist retest action (V158): BeneficiaryID is the card number,
       # HMAC'd like every other carrier above.
