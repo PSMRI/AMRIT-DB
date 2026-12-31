@@ -1,16 +1,5 @@
 USE db_iemr;
 
--- ==========================================================
--- V185: incentive_activity_doc - proof documents of an incentive (FLW-API)
---  Images / files of the form an incentive came from (meeting photos, MDSR / CDR files,
---  kit photos, MCP card, ANC file, uploads from the incentive screen), one row per
---  document, kept with the incentive record and its beneficiary. Sent with the
---  payment request to the SSD portal and returned by the incentive APIs.
---  Entity: com.iemr.flw.domain.iemr.IncentiveActivityDoc
--- Safe to re-run: the table is created only when missing; columns added later in
--- development (activity_id, asha_id, ben_id, ben_name, source_table, created_date) are added only when missing.
--- ==========================================================
-
 CREATE TABLE IF NOT EXISTS `incentive_activity_doc` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `incentive_record_id` BIGINT NOT NULL COMMENT 'incentive_activity_record.id',
